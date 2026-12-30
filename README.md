@@ -2,7 +2,7 @@
 
 > 把分散在各个 AI 订阅、API 账户和本地客户端里的额度与用量，收进一块永远不滚动的屏幕里。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT-NC](https://img.shields.io/badge/License-MIT--NC-orange.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](pyproject.toml)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#快速开始)
@@ -363,7 +363,7 @@ python scripts/assets.py --check
 3. 不要提交 `config.json`、`data/`、真实密钥、Cookie、账号余额截图或个人路径；
 4. 新增来源时同步更新适配器、配置定义、测试与 README/使用手册。
 
-本项目基于 [MIT License](LICENSE) 开源，Copyright (c) 2026 EricDong。
+本项目基于 **MIT-NC**（MIT License with Non-Commercial restriction，见 [LICENSE](LICENSE)）开源，Copyright (c) 2026 EricDong。**禁止任何商业用途**；如有商业使用需求，请联系版权持有人获取单独的商业授权。提交贡献即表示同意以相同许可发布。
 
 ## 免责声明
 
