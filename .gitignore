@@ -1,0 +1,26 @@
+# 运行时数据与密钥（绝不入库）
+data/
+config.json
+config.json.bak*
+config.json.tmp
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+# 本地证据/截图（验证用，可随时重建）
+screenshots/verify*.png
+screenshots/*-verify.png
+audit-evidence/
+
+# 编辑器与计划文件
+.zcode/
+*.log
+
+# 定稿备份
+backups/

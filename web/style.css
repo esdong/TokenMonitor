@@ -1,0 +1,1086 @@
+/* ============================================================
+   TokenMonitor — 指挥中心数据大屏风格
+   三主题：dark(指挥中心) / light / eink(墨水屏高对比)
+   一屏自适应：roomy(默认) → compact(矮屏) → mini(低分辨率/窄屏行模式)
+   ============================================================ */
+:root, :root[data-theme="dark"] { color-scheme: dark; --bg: #060a12; --bg-card: #0c1420; --bg-elev: #101b2c; --bg-hover: #15233a; --border: #1c2b45; --border-strong: #2b4166; --text: #d7e3f4; --text-strong: #f5f9ff; --muted: #64778f; --accent: #26d6f0; --accent2: #3d9bff; --accent-soft: rgba(38, 214, 240, .10); --ok: #2fe6a6; --warn: #ffb454; --crit: #ff5f5f; --grid: rgba(96, 140, 200, .06); --shadow: 0 2px 10px rgba(0, 0, 0, .45); --radius: 10px; --glow-accent: 0 0 14px rgba(38, 214, 240, .28); }
+:root[data-theme="light"] { color-scheme: light; --bg: #eef2f7; --bg-card: #ffffff; --bg-elev: #f1f5fa; --bg-hover: #e7edf5; --border: #d9e1ec; --border-strong: #b7c4d8; --text: #17222f; --text-strong: #000000; --muted: #5d6c80; --accent: #0284c7; --accent2: #2563eb; --accent-soft: rgba(2, 132, 199, .08); --ok: #0f9d6c; --warn: #c07c10; --crit: #d43f3f; --grid: rgba(80, 110, 150, .07); --shadow: 0 1px 5px rgba(20, 40, 70, .10); --glow-accent: none; }
+:root[data-theme="eink"] { color-scheme: light; --bg: #ffffff; --bg-card: #ffffff; --bg-elev: #f1f1f1; --bg-hover: #ffffff; --border: #111111; --border-strong: #000000; --text: #000000; --text-strong: #000000; --muted: #2e2e2e; --accent: #000000; --accent2: #444444; --accent-soft: #ececec; --ok: #000000; --warn: #4a4a4a; --crit: #000000; --grid: transparent; --shadow: none; --glow-accent: none; --radius: 4px; font-size: 16.5px; }
+/* ---------- 基础 ---------- */
+* { box-sizing: border-box; }
+html { font-size: 14px; font-size: clamp(12px, .40vw + .85vh, 16px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 "Inter", -apple-system, "HarmonyOS Sans SC", "PingFang SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
+/* 灰色说明文字系统：统一字距与字号阶梯，弱化"模板感" */
+.info-line, .quality-line, .issue-meta, .wm-label, .wallet-sub, .model-sub, .bill-summary, .card-title .sub, .activity-line, .oc-date { letter-spacing: .015em; }
+body.fit-mode { overflow: hidden; }
+:root[data-theme="eink"] * { transition: none !important; animation: none !important; box-shadow: none !important; text-shadow: none !important; }
+/* 指挥中心网格背景（深色/浅色），墨水屏无 */
+body::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 0; pointer-events: none; background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 34px 34px; background-position: center; }
+:root[data-theme="dark"] body::after { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(1100px 640px at 78% -12%, rgba(38, 214, 240, .07), transparent 65%),
+              radial-gradient(900px 600px at -8% 108%, rgba(61, 155, 255, .06), transparent 60%); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+button, select, input { font: inherit; color: inherit; }
+a { color: var(--accent); text-decoration: none; }
+#app { position: relative; z-index: 1; height: 100%; height: var(--vh, 100%); display: flex; flex-direction: column; max-width: 1760px; margin: 0 auto; padding: 0 14px; }
+#main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+body.fit-mode #main { overflow: hidden; }
+#tab-dashboard { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* ---------- 顶栏 ---------- */
+.topbar { padding: 8px 0 0; flex: none; }
+.topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 8px; }
+.brand-icon { color: var(--accent); font-size: 16px; text-shadow: var(--glow-accent); }
+.brand h1 { font-size: 16px; margin: 0; color: var(--text-strong); letter-spacing: 2px; font-weight: 700; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.summary-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 6px; padding: 3px 10px; font-size: 12px; color: var(--muted); letter-spacing: .3px; }
+.chip b { color: var(--text-strong); font-weight: 700; }
+.chip.warn { border-color: var(--warn); }
+.chip.warn b { color: var(--warn); }
+.chip.crit { border-color: var(--crit); }
+.chip.crit b { color: var(--crit); }
+:root[data-theme="dark"] .chip { box-shadow: inset 0 0 8px rgba(38, 214, 240, .04); }
+.btn { background: var(--bg-elev); border: 1px solid var(--border-strong); color: var(--text); border-radius: 7px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; }
+.btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 2px 8px; font-size: 11.5px; border-radius: 6px; }
+.btn.danger { border-color: var(--crit); color: var(--crit); }
+.tabs { display: flex; gap: 2px; margin-top: 7px; overflow-x: auto; flex: none; }
+.tab { padding: 6px 14px; border-radius: 7px 7px 0 0; color: var(--muted); font-weight: 500; font-size: 13px; border: 1px solid transparent; border-bottom: none; }
+.tab:hover { color: var(--text); background: var(--bg-hover); }
+.tab.active { color: var(--accent); background: var(--bg-card); border-color: var(--border-strong); border-bottom-color: var(--bg-card); font-weight: 700; text-shadow: var(--glow-accent); }
+:root[data-theme="eink"] .tab.active { color: #000; border-bottom-color: #fff; }
+/* ---------- 断连横幅 / 预警条 ---------- */
+.conn-banner { background: var(--crit); color: #fff; text-align: center; padding: 5px; font-size: 12.5px; flex: none; }
+:root[data-theme="eink"] .conn-banner { background: #000; }
+/* 通知栏：固定只占一行高度，多条告警在行内上下滚动，绝不向下挤占卡片空间 */
+.dash-alerts { flex: none; height: 26px; margin: 7px 0 0; overflow: hidden; position: relative; }
+.alert-track { display: flex; flex-direction: column; transition: transform .9s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
+.alert-strip { display: flex; align-items: center; gap: 10px; height: 26px; box-sizing: border-box; flex: none; padding: 0 12px; border-radius: var(--radius); font-size: 12px; border: 1px solid var(--warn); background: var(--accent-soft); overflow: hidden; }
+.alert-strip.crit { border-color: var(--crit); }
+.alert-strip b { font-weight: 700; flex: none; }
+.alert-lv { letter-spacing: 1px; }
+.alert-msg { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-ts { flex: none; font-size: 11px; }
+/* ---------- 仪表盘一屏布局：行分组网格（每行卡数一致 → 列边界跨行对齐） ---------- */
+.tag { background: var(--bg-elev); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 1px 8px; font-size: 10.5px; white-space: nowrap; flex: none; }
+/* 卡片副行里的可变宽文字（更新时间）：空间不足时最先省略，保证名称与标签完整 */
+.card-title .sub .sub-time { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+/* "更新"前缀全局隐藏：状态点已表意，只留相对时间（"3 分钟前"）。
+   该 span 仍保留在 DOM 里，供 title/读屏与将来的多语言使用。 */
+.card-title .sub .upd-prefix { display: none; }
+:root[data-theme="eink"] .tag { color: #000; border-color: #000; }
+/* ---------- 卡片 ---------- */
+.card { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 10px 12px 8px; min-height: 0; min-width: 0; }
+/* 指挥中心角标 */
+.card::before, .card::after { content: ""; position: absolute; width: 12px; height: 12px; color: var(--border-strong); opacity: .9; transition: color .3s; }
+.card::before { top: 0; left: 0; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: var(--radius); }
+.card::after { bottom: 0; right: 0; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: var(--radius); }
+:root[data-theme="eink"] .card { border-width: 2px; }
+.card.crit { border-color: var(--crit); }
+:root[data-theme="dark"] .card.crit { box-shadow: 0 0 0 1px rgba(255, 95, 95, .25), 0 0 16px rgba(255, 95, 95, .12); }
+/* LIVE：正在消耗的来源 */
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+/* 状态点只用纯色：辉光在小尺寸下糊成一团，且会被卡片 overflow 裁出硬边 */
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.crit { background: var(--crit); }
+.dot.err { background: var(--crit); }
+:root[data-theme="eink"] .dot.ok { background: #000; }
+:root[data-theme="eink"] .dot.crit { background: #fff; border: 2px solid #000; }
+:root[data-theme="eink"] .dot.err { background: #fff; border: 3px double #000; }
+.card-error { background: var(--accent-soft); border: 1px solid var(--crit); color: var(--text); border-radius: 7px; padding: 6px 9px; font-size: 11.5px; margin: 8px 0; word-break: break-all; flex: none; }
+.card-note-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+/* ---------- 卡片主体：环形仪表 + 侧信息 ---------- */
+.ring { width: 80px; width: clamp(64px, 13.5vh, 112px); height: auto; flex: none; }
+.ring-track { fill: none; stroke: var(--bg-elev); stroke-width: 7; }
+:root[data-theme="eink"] .ring-track { stroke: #c7c7c7; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .8s ease, stroke .4s ease; }
+.ring-fill.ok { stroke: var(--ok); }
+.ring-fill.warn { stroke: var(--warn); }
+.ring-fill.crit { stroke: var(--crit); }
+/* 圆环不加辉光：drop-shadow 会被卡片的 overflow 裁成硬边方块，反而更脏 */
+:root[data-theme="eink"] .ring-fill.ok, :root[data-theme="eink"] .ring-fill.warn { stroke: #000; }
+:root[data-theme="eink"] .ring-fill.crit { stroke: #000; }
+/* 环内数字字号由 JS 按位数内联设定（SVG 用户单位，随圆环尺寸等比缩放） */
+.ring-num { font-weight: 800; fill: var(--text-strong); }
+/* 环内数字：统一字号档（JS 内联 30px），百分号固定为数字的 50%（相对字号 = 0.5em）。
+   这样 "1.0%" 与 "100%" 在同一模板下字号完全一致（此前 1.0% 用 31px、100% 用 26px）。 */
+.ring-pct { fill: var(--muted); font-weight: 700; font-size: 0.5em; }
+.ring-digits { font-weight: 800; }
+:root[data-theme="eink"] .ring-num { font-weight: 900; fill: #000; }
+/* 窗口名从环内挪到环侧：避免长文案压到圆环上 */
+.rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.rs-label { font-size: 11.5px; font-weight: 700; color: var(--text-strong); letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rs-used-pct { flex: none; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.rs-used-pct b { color: var(--text-strong); font-weight: 800; }
+.rs-main { font-size: 11px; color: var(--muted); }
+.rs-reset b { color: var(--accent); font-weight: 700; }
+:root[data-theme="eink"] .rs-reset b { color: #000; }
+.rs-burn b { color: var(--text); }
+/* 次要窗口紧凑行 */
+:root[data-theme="eink"] .wm-bar { border: 1.5px solid #000; height: 9px; }
+.wm-fill { height: 100%; border-radius: 999px; background: var(--ok); transition: width .6s ease; }
+.wm-fill.warn { background: var(--warn); }
+.wm-fill.crit { background: var(--crit); }
+:root[data-theme="eink"] .wm-fill { background: repeating-linear-gradient(90deg, #000 0, #000 5px, #fff 5px, #fff 8px); }
+:root[data-theme="eink"] .wm-fill.crit { background: #000; }
+/* 钱包（余额类卡片） */
+:root[data-theme="dark"] .wallet-amt,
+:root[data-theme="dark"] .rate-amt { text-shadow: 0 0 16px rgba(38, 214, 240, .35); }
+.wallet-sub .tag { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 5px; padding: 1px 7px; font-size: 10.5px; }
+.wallet-spend { font-size: 11px; color: var(--muted); }
+.wallet-spend b { color: var(--warn); font-size: 13px; }
+:root[data-theme="eink"] .wallet-spend b { color: #000; }
+/* Provider 观察用量、可达性与正式账单 */
+.reach-list { display: flex; flex-direction: column; gap: 3px; }
+.usage-model { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.quality-line { color: var(--muted); font-size: 9.5px; padding-top: 2px; }
+.report-block h4 { margin: 4px 0 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+/* ---------- 卡片脚部 ---------- */
+.foot-links button.linklike { color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline dotted; }
+.foot-links button.linklike:hover { color: var(--accent); }
+:root[data-theme="eink"] .activity-line b { color: #000; }
+/* compact：无需特殊处理 —— static 区 flex-wrap + grow 自动填满、无空洞 */
+/* ---------- mini 行模式（低分辨率副屏 / 窄屏）----------
+   区结构摊平成统一行列表；每行 flex:1 填满屏幕高度，字号加大、信息更丰富 */
+
+/* 手机超窄屏：隐藏心跳条与次要文本，保住来源名称与关键数字完整 */
+
+/* 墨水屏字号偏大：行模式名称略缩，保证完整显示 */
+
+/* ---------- 通用页（报表/活动/诊断/设置） ---------- */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 12px; flex-wrap: wrap; }
+.page-head h2 { margin: 0; font-size: 15px; color: var(--text-strong); letter-spacing: 1px; }
+.page-head-actions { display: flex; gap: 8px; align-items: center; }
+.report-block { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+.report-block h3 { margin: 0 0 10px; font-size: 13.5px; color: var(--text-strong); }
+table.report { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.report th, table.report td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+table.report th:first-child, table.report td:first-child { text-align: left; }
+table.report th { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+.rbar { background: var(--accent-soft); border-radius: 3px; display: inline-block; height: 10px; max-width: calc(100% - 7.5em); margin-right: 6px; vertical-align: middle; min-width: 1px; box-shadow: inset 0 0 6px var(--accent-soft); }
+:root[data-theme="eink"] .rbar { background: #000; }
+.activity-list { display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.activity-item { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; }
+.activity-item .time { color: var(--muted); font-size: 11.5px; white-space: nowrap; flex: none; }
+.activity-item .kind { flex: none; font-size: 10.5px; border-radius: 999px; padding: 1px 8px; background: var(--bg-elev); color: var(--muted); }
+.activity-item .kind.usage { color: var(--accent); }
+.activity-item .kind.spend { color: var(--warn); }
+:root[data-theme="eink"] .activity-item .kind.usage, :root[data-theme="eink"] .activity-item .kind.spend { color: #000; }
+.diag-body pre { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 12px; overflow: auto; max-height: 65vh; white-space: pre-wrap; word-break: break-all; }
+.diag-section { margin-bottom: 14px; }
+.diag-section h3 { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+.settings-body { width: 100%; max-width: 1100px; padding-bottom: 30px; }
+.settings-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.settings-section h3 { margin: 0 0 12px; font-size: 14px; color: var(--text-strong); }
+.field input, .field select, .inst-card-head input, .inst-card-head select, .inst-card-actions select, .settings-actions select { background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong); border-radius: 7px; padding: 7px 10px; outline: none; min-width: 0; }
+.field input:focus, .field select:focus, .inst-card-head input:focus, .inst-card-head select:focus { border-color: var(--accent); }
+.field input::placeholder, .inst-card-head input::placeholder { color: var(--muted); opacity: .8; }
+.field select option, .inst-card-head select option, .inst-card-actions select option, .settings-actions select option { background: var(--bg-card); color: var(--text); }
+.inst-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: var(--bg-elev); }
+.inst-card-head .inst-name { flex: 0 1 230px; min-width: 150px; }
+.inst-card-head .group-select { width: 86px; flex: none; }
+.inst-card-head input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+.help-block { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 12px; margin: 8px 0; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.help-block a { text-decoration: underline; flex: none; white-space: nowrap; }
+.inst-card-actions select { max-width: 260px; }
+.empty-settings { color: var(--muted); padding: 16px 0; }
+.test-result { border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-top: 8px; white-space: pre-wrap; word-break: break-all; }
+.test-result.ok { border: 1px solid var(--ok); color: var(--ok); }
+.test-result.fail { border: 1px solid var(--crit); color: var(--crit); }
+:root[data-theme="eink"] .test-result.ok, :root[data-theme="eink"] .test-result.fail { color: #000; }
+.settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-actions.add-source { margin-bottom: 14px; }
+/* ---------- 向导 / 弹窗 ---------- */
+.wizard { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: rgba(2, 8, 18, .66); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(3px); }
+:root[data-theme="eink"] .wizard { background: rgba(255,255,255,.92); }
+.wizard-card { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 20px; max-width: 660px; width: 100%; max-height: 88vh; overflow: auto; box-shadow: 0 12px 46px rgba(0, 0, 0, .5); }
+.wizard-card h2 { margin: 0 0 8px; }
+.wizard-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+.footer { text-align: center; font-size: 11px; padding: 8px 0 6px; flex: none; }
+body.fit-mode .footer { display: none; }
+/* ---------- Kiosk ---------- */
+html.kiosk #tabs, html.kiosk #btn-settings, html.kiosk #btn-refresh, html.kiosk #footer, html.kiosk #btn-alert-test { display: none !important; }
+html.kiosk .topbar-row { justify-content: center; }
+html.kiosk .brand h1 { letter-spacing: 4px; }
+/* ---------- 标准 / 墨水屏切换（所有页面通用；只写本机 localStorage） ---------- */
+.theme-switch {
+  display: inline-flex; align-items: center; gap: 8px;
+  flex: none; height: 24px; padding: 0; border: 0; border-radius: 0;
+  background: none; cursor: pointer; color: var(--text);
+  font: inherit; font-size: 13px; line-height: 1;
+}
+.theme-switch .ts-track {
+  position: relative; flex: none; width: 36px; height: 18px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border-strong);
+}
+.theme-switch .ts-knob {
+  position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--muted); transition: left .16s ease;
+}
+.theme-switch.on .ts-track { background: var(--accent); border-color: var(--accent); }
+.theme-switch.on .ts-knob { left: 18px; background: var(--bg-card); }
+/* kiosk（iPad 常驻）：仍钉在右上角，不占顶栏布局 */
+html.kiosk .theme-switch {
+  position: fixed; top: 3px; right: 8px; z-index: 30; font-size: 15px;
+}
+/* ---------- 墨水屏增强 ---------- */
+:root[data-theme="eink"] body { font-size: 15px; }
+:root[data-theme="eink"] .wallet-amt,
+:root[data-theme="eink"] .rate-amt { font-weight: 900; }
+:root[data-theme="eink"] .card::before, :root[data-theme="eink"] .card::after { color: #000; }
+/* 墨水屏：柱状图/条形图不能用青色（纸白上几乎看不见），统一黑/灰 + 纹理区分 */
+:root[data-theme="eink"] .oc-bar { background-color: #000; }
+:root[data-theme="eink"] .oc-bar.today { background-color: #000; }
+:root[data-theme="eink"] .oc-bar.peak {
+  background-color: #000;
+  /* Safari 12.0 只支持单位置色标；双位置写法会丢弃整条峰值纹理 */
+  background-image: repeating-linear-gradient(90deg, #fff 0, #fff 2px, transparent 2px, transparent 5px);
+}
+:root[data-theme="eink"] .oc-bar.exhausted { background-color: #444; background-image: none; }
+:root[data-theme="eink"] .oc-bar.empty { background-color: #cfcfcf; background-image: none; }
+:root[data-theme="eink"] .oc-val { color: #000; }
+/* 墨水屏的卡片边框 2px（比深色主题多 1px 上下），kiosk 卡片高度是网格定死的，
+   内容会因此被挤出 2px；这里把纵向内边距各让 1px，保持零溢出 */
+html[data-theme="eink"].kiosk .card { padding: 9px 12px 0; }
+
+/* ---------- 一屏仪表盘：统一网格 + 自适应信息密度 ---------- */
+body.fit-mode, body.fit-mode #main, #tab-dashboard { overflow: hidden; }
+.dash-groups { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px; overflow: hidden; }
+.dash-grid .card { height: auto; min-height: 0; max-height: none; padding: 11px 12px 8px; display: flex; flex-direction: column; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 8px; flex: none; }
+/* 头部单行：名称在左（可收缩省略，全名在 title），状态点+更新时间+标签整体右置 */
+.card-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.card-title .name { font-weight: 650; font-size: 14.5px; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; flex: 0 1 auto; min-width: 0; }
+.card-title .sub { font-size: 10px; color: var(--muted); display: flex; gap: 5px 6px; flex-wrap: nowrap; align-items: center; overflow: hidden; flex: 0 1000 auto; min-width: 0; margin-left: auto; }
+/* 收缩优先级：状态/标签永不压缩；更新时间先被省略；名称最后才省略（1000:1 的收缩权重差实现）。
+   "更新中/更新失败"等临时标签出现时，先牺牲更新时间文字，不牺牲来源名称（全名在 title）。 */
+.card-title .sub > * { flex: none; }
+/* 下次更新倒计时不再展示（桌面端原可见；机制保留，仅隐藏） */
+.card-title .sub [data-nextpoll-i] { display: none; }
+.tag.grp-plan { color: var(--accent); border-color: rgba(38, 214, 240, .45); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.tag.grp-api { color: var(--accent2); border-color: rgba(61, 155, 255, .45); border-color: color-mix(in srgb, var(--accent2) 45%, transparent); }
+.tag.status-stale { color: var(--warn); border-color: var(--warn); }
+.card-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 7px 0 4px; overflow: hidden; padding-top: 8px; }
+.card-secondary { min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.gauge-zone { display: flex; align-items: center; gap: 12px; flex: 1 1 90px; min-height: 62px; max-height: 112px; overflow: hidden; }
+/* 一屏仪表盘（非 compact）：圆环区定高。所有卡片的圆环顶、bar 行、页脚严格同高对齐，
+   剩余空间全部留给次要信息区（各卡数据行数不同，自然伸缩）。
+   compact 模式保持弹性高度——小卡片空间紧张，定高会挤出第三条 bar。 */
+.dash-grid:not(.compact) .gauge-zone { flex: none; height: 100px; }
+.dash-grid:not(.compact) .gauge-zone .ring { width: 96px; height: 96px; }
+/* 圆环侧文字块在视觉中心与圆环中心对齐（跨卡逐行对齐由定高 zone 保证；compact zone 浅，不拉伸） */
+.dash-grid:not(.compact) .ring-side { align-self: stretch; justify-content: center; padding-right: 8px; }
+.gauge-zone .ring { width: 80px; height: 80px; flex: none; }
+.ring-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; font-size: 11px; }
+.ring-side > * { flex: none; }
+.ring-side > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.rs-main b { color: var(--text-strong); font-size: 18px; font-weight: 800; }
+.rs-limit { color: var(--muted); font-size: 9.5px; font-weight: 400; }
+.rs-reset { font-size: 11px; color: var(--accent); }
+.ring-side > .rs-meta { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; overflow: hidden; line-height: 1.25; }
+.rs-meta > * + * { margin-left: 8px; }
+.rs-meta .rs-reset { flex: none; }
+.rs-meta .rs-burn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rs-meta.has-reset .rs-burn::before { content: "·"; margin-right: 6px; color: var(--muted); }
+/* 重置行整体用强调色，与其中数字一致 */
+.rs-burn { font-size: 10px; color: var(--muted); }
+.wm-bar { flex: 1; min-width: 0; height: 7px; border-radius: 999px; background: var(--bg-elev); border: 1px solid var(--border); overflow: hidden; }
+/* 同一卡内各行的三列共享同一宽度：由 syncWinColumns() 按本卡实际文案量出
+   （--wm-*-w，+2px 余量），这样条形左右缘/长度跨行严格一致，也不让长日期文案
+   把其它卡片或用不到那么宽的卡片条形压窄。 */
+.wm-label { width: var(--wm-label-w, 4em); color: var(--muted); flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-val { width: var(--wm-val-w, 3.8em); text-align: right; color: var(--text-strong); font-weight: 700; flex: none; white-space: nowrap; }
+.wm-reset { width: var(--wm-reset-w, 7.2em); text-align: right; color: var(--muted); font-size: 10px; flex: none; white-space: nowrap; overflow: hidden; font-weight: 600; }
+.wm-reset b { font-weight: 600; }
+/* period_end 到期续费日单独一行放在条形区下方（不占「每月」行） */
+.win-footnote { flex: none; color: var(--muted); font-size: 10px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-footnote b { font-weight: 600; color: var(--text); }
+/* 余额：标签与金额的行距收紧——此前继承 body 1.45 行高，26px 数字的行盒高达 38px，
+   造成"quota 余额/API 可用余额"与数字之间视觉间距过宽 */
+.wallet { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 0; }
+/* 金额排版唯一口径：速率与余额共用同一套标签/数字度量，避免上下两行字号、
+   字距、行高各自漂移导致视觉上对不齐。改金额字号只改这里。 */
+.wallet-label,
+.rate-label { font-size: 15px; color: var(--muted); letter-spacing: .015em; line-height: 1.4; }
+/* 余额标签必须单行：并列钱包块（quota/现金）里任何一列标签换行，
+   都会把那一列的金额顶下去，两列数字就不在同一条基线上 */
+.wallet-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wallet-label .wl-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-label .tag { flex: none; }
+.wallet-amt,
+.rate-amt { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: 0;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wallet-amt { color: var(--text-strong); }
+.wallet-amt .cur,
+.rate-amt .cur { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.wallet-sub { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 10px; color: var(--muted); line-height: 1.3; }
+.dash-grid:not(.compact) .wallet-sub { display: block; }
+.provider-details { display: flex; flex-direction: column; gap: 5px; min-height: 0; font-size: 10px; }
+.usage-list { display: flex; flex-direction: column; gap: 5px; }
+.model-usage { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; line-height: 1.3; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.model-tokens { text-align: right; white-space: nowrap; }
+.model-sub, .model-last { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+.model-sub { color: var(--muted); }
+.model-last { color: var(--text); }
+.issue-box { line-height: 1.35; }
+.issue-title { color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.issue-usage, .issue-meta, .info-line, .quality-line { color: var(--muted); }
+.info-line { line-height: 1.3; }
+.bill-list { display: flex; flex-direction: column; gap: 2px; }
+/* 表格统一基座（所有卡片表格共用）：等宽数字、同一字号/行高、无内边距、溢出省略。
+   列宽一律由 colgroup 定死（table-layout:fixed），跨行对齐只依赖列，不依赖内容。 */
+.card table.data-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.card table.data-table td { padding: 0; vertical-align: baseline; overflow: hidden; white-space: nowrap; }
+/* 表头行：不占额外边框，用一条细线把"标题"和"数据"分开，给出视觉引导 */
+.card table.data-table .tbl-head td { color: var(--muted); font-size: 9.5px; letter-spacing: .3px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.card table.data-table .tbl-head b { color: var(--text-strong); font-weight: 700; }
+/* 账单表：金额列定宽，整数位定宽右对齐 → 小数点跨行对齐 */
+.card .bill-table .bill-period { padding-right: 10px; }
+.card .bill-table .bill-label { padding-right: 14px; display: flex; align-items: flex-end; gap: 8px; }
+.card .bill-table .bill-label > span:first-child { flex: none; }
+/* 账目引导线：把标签与金额之间的空白连成一条细点线，避免中间出现大片空洞 */
+.bl-lead { display: none; }   /* 行内点线在平板窄卡上像表格边框，去掉 */
+.bill-table .amt-cell { text-align: right; }
+/* 钱包块：quota 与现金余额左右并列（列间距 16px），与 .rate-block 取同一口径，
+   右列左缘因此与"近 24 小时"列严格对齐；改这里必须同步改 .rate-block。
+   紧凑档仍按列排（横排会把 quota 标签挤到换行），见下方 .dash-grid.compact 规则。 */
+.wallet-stack { flex: none; display: flex; flex-direction: row; gap: 16px; align-items: flex-start; min-height: 0; }
+.amt-int { display: inline-block; min-width: var(--amt-w, 4ch); text-align: right; }
+.amt-frac { display: inline-block; min-width: 2ch; text-align: left; }
+/* 紧凑卡高度不够装下钱包+账单+健康行：账单块整组隐藏（与图表同策略），宽屏完整显示 */
+.compact .bill-list { display: none; }
+/* 可达性表：名称列溢出省略；状态/性能两列贴右，卡宽用满 */
+.reach-table .usage-model { text-overflow: ellipsis; color: var(--text-strong); }
+.reach-table .rstat.ok { color: var(--ok); }
+.reach-table .rstat.warn { color: var(--warn); }
+.reach-table .rhttp { color: var(--muted); }
+/* 文字垂直居中：每行上下留相等的呼吸位（此前 padding 只在下侧，文字被顶到行首显得"靠上"）
+   性能行 = 模型组的第二行，与状态/HTTP 同列左缘对齐；组末细线把各模型组分开。
+   1080p 4 列窄卡（~192×370）只比 4 模型表的极限高度多几像素：行距收为 3/4px（原 6/7），
+   每模型组省 6px，整表省 24px——这是"只溢出一点"的全部余量来源。 */
+.card .reach-table tr td { vertical-align: middle; }
+.card .reach-table tr:not(.rperf-row) td { padding-top: 3px; }
+.card .reach-table .rperf-row td { padding-top: 2px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.reach-table .rperf { color: var(--accent2); padding-left: 0; line-height: 1.35; }
+.card-warning { line-height: 1.3; word-break: break-word; color: var(--warn); }
+.card-foot { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; flex: none; font-size: 10px; }
+.activity-line { font-size: 10.5px; color: var(--muted); flex: none; white-space: nowrap; }
+.activity-line b { color: var(--text); }
+.foot-links { display: flex; gap: 8px; font-size: 10.5px; flex: none; margin-left: auto; white-space: nowrap; }
+.pending-line { flex: none; display: flex; align-items: center; gap: 7px; min-height: 28px; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 10.5px; }
+.setup-item { flex: none; display: inline-flex; gap: 5px; align-items: center; background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.setup-item small { color: var(--muted); }
+.disabled-line { flex: none; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty-dashboard { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.dash-grid.compact { gap: 7px; }
+.compact .gauge-zone { min-height: 50px; max-height: 58px; }
+.compact .gauge-zone .ring { width: 48px; height: 48px; }
+.compact .rs-burn, .compact .quality-line { display: none; }
+.compact .ring-side { font-size: 10.5px; gap: 2px; }
+.compact .ring-side > span { line-height: 1.2; }
+.win-mini { display: flex; align-items: center; gap: 8px; font-size: 10px; flex: none; min-height: 16px; }
+/* 次要窗口行（.win-row 内）：四列同一行，行距 6px（桌面）；iPad 档改用 8px 兄弟 margin */
+.win-row .win-mini { gap: 6px; }
+/* 非百分比单位的明细行（"已用 x / 共 y credits"）放在条形行外的独立块里，
+   左缘与 .win-mini 内容盒严格对齐（作为 flex 子项会被 gap/弹性分配推偏）。 */
+.win-row { flex: none; }
+.wm-amount { display: block; margin-top: 1px; color: var(--muted); font-size: 0.92em;
+  line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .win-mini { min-height: 10.5px; font-size: 9.5px; }
+.compact .wm-bar { height: 6px; }
+/* SCNet A+B 合并卡：免费额度每天领取、分母滚动，百分比无意义；只显示剩余 token 总量。 */
+.scnet-zone { flex: none; }
+.scnet-total { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; flex: 1; }
+.scnet-total-label { font-size: 11.5px; color: var(--muted); letter-spacing: .5px; }
+.scnet-total-value { font-size: 32px; font-weight: 800; color: var(--text-strong); line-height: 1.05; white-space: nowrap; }
+.scnet-total-value small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.scnet-total-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scnet-mini .wm-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scnet-mini .wm-val { margin-left: auto; color: var(--text-strong); font-weight: 700; white-space: nowrap; }
+/* 桌面宽卡才展开的模型明细：iPad 版保持原来的单行结构不变。 */
+.scnet-detail, .scnet-footnote { display: none; }
+.compact .scnet-total-value { font-size: 22px; }
+.compact .scnet-total-sub { font-size: 9.5px; }
+.compact .card-secondary { gap: 2px; }
+.compact .oc-val { display: none; }
+.compact .card-body { padding-top: 3px; }
+.compact .card-foot { margin-top: 2px; padding-top: 2px; }
+.compact .card-title .name { font-size: 13.5px; }
+.dash-grid.compact .card { padding: 6px 9px 4px; }
+.compact .win-mini:nth-child(n+4), .compact .model-sub, .compact .wallet-sub { display: none; }
+.compact .model-usage { padding-bottom: 2px; }
+.compact .card-title .sub, .compact .card-foot { font-size: 9px; }
+.compact .rs-main b { font-size: 14px; }
+.compact .wallet-amt,
+.compact .rate-amt { font-size: 21px; }
+.compact .bill-period { display: none; }
+
+
+.dash-grid .wallet-sub { display: none; }
+.bill-summary { display: flex; align-items: baseline; gap: 7px; color: var(--muted); white-space: nowrap; }
+.bill-summary b { color: var(--text); }
+.dash-grid .info-line, .dash-grid .issue-usage { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 各日用量是需要逐日读的明细，允许换行；只在极窄屏仍保持单行省略 */
+.dash-grid .info-line.daily-totals { white-space: normal; line-height: 1.35; }
+
+.card-secondary, .provider-details, .wallet, .issue-box, .usage-list { flex: none; }
+
+
+
+
+
+/* ---------- 设置控件与自适应扩展卡 ---------- */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: stretch; grid-auto-rows: 1fr; }
+.field { display: flex; flex-direction: column; gap: 4px; justify-content: flex-end; }
+.field label { font-size: 11.5px; color: var(--muted); min-height: 2.25em; line-height: 1.25; }
+.field input, .field select { min-height: 38px; box-sizing: border-box; }
+.inst-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.inst-card-head .name { font-weight: 600; flex: 1 1 180px; min-width: 160px; line-height: 38px; }
+.inst-card-head input:not([type="checkbox"]), .inst-card-head select { height: 38px; min-height: 38px; box-sizing: border-box; line-height: 1.2; }
+.inst-card-head .btn.small { height: 32px; min-height: 32px; }
+.inst-card-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11.5px; }
+.dash-grid { flex: 1; min-height: 0; display: grid; flex-direction: column; gap: 10px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); grid-auto-flow: row dense; }
+.dash-grid .card.featured { border-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 58%, var(--border-strong)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent), var(--shadow); }
+/* 主力卡与普通卡完全同一套排版尺寸（含 compact），同排卡片的圆环、bar 行、页脚逐行横向对齐；
+   主力卡的"放大"只体现在跨列宽度与高亮描边上，不改变任何内部度量。 */
+.info-line b { color: var(--text-strong); }
+
+/* 刷新状态标签：失败沿用旧数据时的"更新中"（黄）与"更新失败"（红） */
+.tag.rf-retrying { color: var(--warn); border-color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); animation: rf-pulse 1.6s ease-in-out infinite; }
+.tag.rf-failed { color: var(--crit, #f87171); border-color: #f87171; border-color: color-mix(in srgb, #f87171 60%, transparent); }
+@keyframes rf-pulse { 50% { opacity: .55; } }
+.dash-grid .card.featured .provider-details .info-line { display: none; }
+/* 例外：网页授权月度精确值与实例健康行是核心信息，任何布局下都必须显示
+   （OpenCode 日用量图例不在此列：图表本身已表达每日节奏，主力卡只保留图表） */
+.dash-grid .card.featured .provider-details .info-line.web-monthly, .dash-grid .card.featured .provider-details .info-line.daily-totals, .dash-grid .card.featured .provider-details .info-line.hb-line { display: block; }
+.rs-estimate { color: var(--muted); font-size: 10px; }
+/* 宽松模式：次要信息区自上而下均匀流式排布，底栏锚定卡片底部。
+   固定间距适当放宽；文本行允许自然换行、加大行距；柱状图弹性增高吸收剩余空间——卡片充盈 */
+.dash-grid:not(.compact) .card-secondary { flex: 1 1 auto; justify-content: flex-start; gap: 4px; min-height: 0; }
+.dash-grid:not(.compact) .provider-details { flex: 1 1 auto; min-height: 0; gap: 11px; }
+.dash-grid:not(.compact) .usage-list { gap: 10px; }
+.dash-grid:not(.compact) .info-line { white-space: normal; line-height: 1.55; }
+.wallet-stack > .wallet { flex: 1 1 0; min-width: 0; }
+/* 紧凑档仍按列排：横排会把 quota 标签挤到换行 */
+.dash-grid.compact .wallet-stack { flex-direction: column; gap: 3px; }
+/* :first-child 必须一起覆盖：iPad 档的 1.65:1 横排规则同权重且写在后面，
+   只写 .wallet 会让第一列保留 flex-basis:0，在纵向堆叠时整块塌成 0 高。 */
+.dash-grid.compact .wallet-stack > .wallet,
+.dash-grid.compact .wallet-stack > .wallet:first-child { flex: none; }
+/* 账单只留最近两期：第三期在卡片高度内放不下，会被 card-body 裁掉一条字头；
+   与 iPad 档的 tr:nth-child(n+4) 取同一口径，两套版式显示期数一致 */
+.dash-grid .bill-table tbody tr:nth-child(n+4) { display: none; }
+.dash-grid:not(.compact) .card[data-type="opencode"] .card-secondary { gap: 6px; }
+/* OpenCode 卡的圆环区不再单独缩小：与 Kimi 卡共用同一套模板（桌面 100/96，iPad kiosk 74/74），
+   下方柱状图随圆环变高自动下移，靠 provider-details 的剩余空间吸收，不额外加重布局。 */
+.approx { font-style: normal; color: var(--muted); font-size: 9px; }
+.warn-text { color: var(--warn); }
+/* 本地观察卡圆环区：与其他卡片完全同构（真实圆环 + 右侧纵向文字），不再特殊化 */
+.card[data-type="opencode"] .model-sub { display: none; }
+/* 免费池卡片信息密：模型用量压成单行，全称与刊例等价放悬浮提示 */
+/* 单行模型行（volc_api / scnet 等）：模型名左、tokens 右，辅助信息在悬浮提示。
+   三列模板保留给潜在第二行元素；两元素时右列自然贴齐。 */
+.model-usage.oneline { grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; padding-bottom: 2px; }
+.model-usage.oneline .model-sub { display: none; }
+.model-usage.oneline .model-last { grid-column: auto; font-size: 9.5px; }
+.card[data-type="opencode"] .usage-list, .card[data-type="volc_api"] .usage-list { gap: 2px; }
+.card[data-type="opencode"] .provider-details { font-size: 10px; gap: 6px; }
+.card[data-type="opencode"] .usage-list .model-usage { line-height: 1.15; }
+.card[data-type="opencode"] .info-line { font-size: 10px; line-height: 1.35; }
+/* 24h 成功率行（.hb-line）由卡片层直接渲染、不属 provider-details 的 10px 细则，
+   上面那条 .info-line 规则会顺带把它压小；这里同权重、后置声明拉回正文字号，
+   与其它卡片的该行完全一致（iPad 档后续的 15px 规则仍会覆盖）。 */
+.card[data-type="opencode"] .hb-line { font-size: 14px; }
+/* 近 N 日用量柱状图：亮柱=峰值日，橙柱=上次耗尽当日，末柱=今天；所有非空柱顶部统一标数值 */
+/* 柱状图：全部绝对定位。Safari 12 对 flex 子项的百分比高度解析不可靠（柱子会塌成 min-height），
+   这里让 .oc-track 有确定高度（chart 高度减去日期行），柱子的 % 只相对 track 解析。 */
+.oc-chart { position: relative; height: 34px; flex: none; padding-top: 2px; box-sizing: border-box; }
+.dash-grid:not(.compact) .oc-chart { height: 64px; }
+.dash-grid:not(.compact) .oc-bar { max-width: 30px; }
+.dash-grid:not(.compact) .oc-val { font-size: 10px; }
+.oc-slot { position: absolute; top: 2px; bottom: 0; }
+.oc-track { position: absolute; top: 0; bottom: 15px; left: 0; right: 0; }
+.oc-val { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%);
+  font-size: 10px; line-height: 1.1; color: var(--text); white-space: nowrap; }
+.oc-bar { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 75%; max-width: 20px; min-height: 2px; border-radius: 2px 2px 0 0; background-color: rgba(38, 214, 240, .72); }
+/* 空槽柱：原来用 var(--border)+45% 透明，在深色卡片上几乎看不见；
+   改为更亮的中性蓝并去掉透明度，iPad 低亮度下也能辨认 */
+.oc-bar.today { background-color: rgba(38, 214, 240, .95); }
+.oc-bar.peak { background: var(--accent); }
+.oc-bar.exhausted { background: var(--warn); }
+/* empty 必须最后覆盖 today/peak：无记录的今天仍是空槽，不伪装成有用量 */
+.oc-bar.empty { background-color: rgba(120, 162, 220, .52); background-image: none; opacity: 1; }
+.oc-date { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); line-height: 15px; white-space: nowrap; margin: 0; }
+/* 模型合计块（2026-12-10 已随"按模型统计取消"从卡片下线，样式一并清掉）
+   opencode 卡：图表下方所有文字同一字号与行距（此前 7.5/9.5/10 混排显得参差） */
+.card[data-type="opencode"] .quality-line { font-size: 10px; line-height: 1.35; padding-top: 0; }
+
+/* ---------- 智谱 GLM：忙/闲时提示条 ---------- */
+/* 与告警条同一套圆角/边框语言；颜色只用于状态标识，不做大面积填充，避免抢过圆环主图 */
+.peak-strip { display: flex; align-items: center; gap: 8px; flex: none; border-radius: 7px; padding: 2px 9px; font-size: 10.5px; line-height: 1.5; border: 1px solid; }
+.peak-strip.peak { border-color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: var(--accent-soft); }
+.peak-strip.offpeak { border-color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: transparent; }
+.ps-badge { flex: none; font-weight: 800; letter-spacing: .5px; border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; font-size: 10px; line-height: 1.6; }
+.ps-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.ps-next { flex: none; white-space: nowrap; }
+.ps-next b { font-weight: 700; }
+.peak-strip.peak .ps-badge, .peak-strip.peak .ps-next { color: var(--warn); }
+.peak-strip.offpeak .ps-badge, .peak-strip.offpeak .ps-next { color: var(--ok); }
+/* 墨水屏：只用黑/白与线型区分（忙时双线框），不引入灰阶色值 */
+:root[data-theme="eink"] .peak-strip { border-color: #000; background: none; }
+:root[data-theme="eink"] .peak-strip.peak { border-style: double; border-width: 3px; }
+:root[data-theme="eink"] .peak-strip .ps-badge, :root[data-theme="eink"] .peak-strip .ps-next,
+:root[data-theme="eink"] .peak-strip.peak .ps-badge, :root[data-theme="eink"] .peak-strip.peak .ps-next,
+:root[data-theme="eink"] .peak-strip.offpeak .ps-badge, :root[data-theme="eink"] .peak-strip.offpeak .ps-next { color: #000; }
+/* 紧凑卡只保留徽标与倒计时：说明文字在窄卡上是最先被牺牲的信息 */
+.compact .peak-strip .ps-text { display: none; }
+
+/* ---------- 消耗速率：卡片标题下方的核心信息行 ---------- */
+.rate-block { display: flex; gap: 16px; margin-top: 4px; align-items: flex-start; }
+.rate-item { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rate-label { white-space: nowrap; }
+.rate-amt { color: var(--accent); }
+/* 无消耗是说明句，不是金额：固定 15px，且用更高特异性压过后面的金额字号规则 */
+.dash-grid .rate-amt.muted { color: var(--muted); font-size: 15px; }
+
+/* ---------- iPad 聚合卡：其余来源的核心指标，一卡汇总 ---------- */
+.agg-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; }
+.agg-row { min-width: 0; }
+.agg-main { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.agg-name { color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: none; border: 0; padding: 0; margin: 0; min-width: 0; font-family: inherit;
+  font-size: inherit; line-height: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.agg-name:hover { color: var(--accent); text-decoration: underline; }
+.agg-name:focus { color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.agg-val { color: var(--text-strong); font-weight: 800; white-space: nowrap; }
+.agg-line2, .agg-last { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agg-line3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.agg-diag { cursor: pointer; font-family: inherit; line-height: inherit; font-size: 12px; padding: 2px 10px; flex: none; }
+.agg-diag:hover { background: var(--bg-hover); }
+/* 超过 6 个来源时的展开/收起开关：整行虚线按钮，视觉上弱于来源行；
+   作为 card-body 的独立子项固定在列表外，展开后"收起"始终可见 */
+.agg-toggle { flex: none; padding: 3px 0; border: 1px dashed var(--border-strong); border-radius: 8px;
+  background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; cursor: pointer; }
+.agg-toggle:hover { background: var(--bg-hover); color: var(--text); }
+/* 展开态：行数超出卡高时卡内滚动（align-content 回退 start，防止 space-between 裁掉首行） */
+.agg-list.expanded { overflow-y: auto; align-content: start; -webkit-overflow-scrolling: touch; }
+
+/* 聚合卡 ↔ 最后一张主卡交换：换入的完整卡从聚合卡方向滑入并高亮边框，
+   被换出的卡片在聚合卡里高亮落位、聚合卡外框闪一下，明确"谁换了谁"。
+   只动 transform/opacity/box-shadow，不参与布局；eink 已在文件顶部全局禁用动画。 */
+@keyframes cardSwapIn {
+  0% { opacity: .2; transform: translate(22px, 12px) scale(.975); box-shadow: inset 0 0 0 2px var(--accent); }
+  55% { opacity: 1; transform: translate(0, 0) scale(1); box-shadow: inset 0 0 0 2px var(--accent); }
+  100% { opacity: 1; transform: none; box-shadow: var(--shadow); }
+}
+@keyframes aggCardPulse {
+  0% { box-shadow: inset 0 0 0 2px var(--accent); }
+  60% { box-shadow: inset 0 0 0 2px var(--accent); }
+  100% { box-shadow: inset 0 0 0 0 transparent, var(--shadow); }
+}
+@keyframes aggRowSwapIn {
+  0% { opacity: .1; transform: translateX(-12px); background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent); }
+  55% { opacity: 1; transform: none; background-color: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent); }
+  100% { opacity: 1; transform: none; background-color: transparent; box-shadow: inset 0 0 0 1px transparent; }
+}
+.card.swap-in { animation: cardSwapIn .48s cubic-bezier(.22, .8, .32, 1); }
+.card.aggregate.swap-pulse { animation: aggCardPulse .48s ease-out; }
+.agg-row.swap-out { animation: aggRowSwapIn .48s cubic-bezier(.22, .8, .32, 1); border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .card.swap-in, .card.aggregate.swap-pulse, .agg-row.swap-out { animation: none; }
+}
+
+/* ---------- NVIDIA 平板：全部模型共享定宽表格，跨行列不依赖文字宽度 ---------- */
+.reach-compact { min-width: 0; }
+.reach-compact .rc-head { color: var(--muted); margin-bottom: 6px; }
+.card .reach-compact-table .rc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .reach-compact-table .rc-name-row td { padding-top: 6px; }
+.card .reach-compact-table .rc-name-row:first-child td { padding-top: 0; }
+.card .reach-compact-table .rc-meta { color: var(--muted); }
+.card .reach-compact-table .rc-meta td { padding: 0; text-align: left; text-overflow: ellipsis; }
+.card .reach-compact-table .rc-meta td + td { padding-left: 8px; }
+
+/* ---------- 核心数字可读性：数值本身比说明文字更醒目 ---------- */
+.win-mini .wm-val { font-size: 12px; font-weight: 800; }
+.model-tokens b { font-size: 12.5px; font-weight: 800; color: var(--text-strong); }
+.issue-pct { font-size: 12.5px; font-weight: 800; color: var(--text-strong); }
+
+
+
+/* ============================================================
+   iPad mini 2 横屏专用版式（1024×768；Safari 带工具栏时约 679）
+   一屏只放 4 张卡：最近使用的 3 个来源各自完整展示 + 1 张其它来源汇总卡。
+   这样每张卡约 500×340，字号可以放大到 80cm 视距可读，行距也拉得开。
+   次要信息继续省略：下次更新倒计时、行内 Plan/API 标签、柱顶数值、按模型明细、账单重复标题。
+   ============================================================ */
+@media (min-width: 1000px) and (max-width: 1080px) and (orientation: landscape) and (min-height: 560px) {
+  #main, body { overflow: hidden; }
+  .tabs a { font-size: 16px; min-height: 40px; padding: 8px 16px; }
+  .alert-strip { font-size: 15px; height: 32px; gap: 25px; padding: 0 14px; }
+  .dash-alerts { height: 32px; margin-bottom: 8px; }
+  .alert-lv { margin-right: 4px; }
+  .chip { font-size: 15px; padding: 3px 12px; }
+  .foot-links { gap: 14px; }
+  .foot-links button.linklike { min-height: 32px; padding: 5px 0; font-size: 13px; }
+  /* 字号阶梯（80cm 视距） */
+  .dash-grid .card-title .name { font-size: 21px; }
+  .dash-grid .card-title .sub { font-size: 15px; gap: 0; }
+  .dash-grid .card-title .sub > * + * { margin-left: 8px; }
+  .dash-grid .card-title .sub .tag { padding: 2px 10px; }
+  .dash-grid .card-head { gap: 0; }
+  .dash-grid .card-head > * + * { margin-left: 8px; }
+  .dash-grid .card-foot, .dash-grid .foot-links { gap: 0; }
+  .dash-grid .card-foot > * + * { margin-left: 8px; }
+  .dash-grid .foot-links > * + * { margin-left: 8px; }
+  .dash-grid .ring-side > * + * { margin-top: 4px; }
+  .dash-grid .win-mini > * + * { margin-left: 8px; }
+  .dash-grid .card-secondary { gap: 0; }
+  .dash-grid .card-secondary { justify-content: space-between; }
+  .dash-grid .card-secondary > * { flex: none; }
+  .dash-grid .card-secondary > * + * { margin-top: 5px; }
+  .dash-grid .card .info-line, .dash-grid .card .provider-details > * { flex: none; }
+  .dash-grid .card .bill-table td { padding-top: 0; padding-bottom: 0; }
+  .dash-grid .gauge-zone { gap: 0; }
+  .dash-grid .gauge-zone > * + * { margin-left: 12px; }
+  .dash-grid .agg-line3 { gap: 0; }
+  .dash-grid .agg-line3 > * + * { margin-left: 8px; }
+  .dash-grid .wallet-stack > .wallet + .wallet { margin-left: 4px; }
+  .dash-grid .rate-block > .rate-item + .rate-item { margin-left: 4px; }
+  .summary-chips { gap: 0; }
+  .summary-chips > * + * { margin-left: 6px; }
+  .tabs { gap: 0; }
+  .tabs > * + * { margin-left: 4px; }
+  .topbar-actions { gap: 0; }
+  .topbar-actions > * + * { margin-left: 8px; }
+  .dash-grid .card-foot { font-size: 15px; padding-top: 0; margin-top: 0; }
+  .dash-grid .tag { font-size: 13px; }
+  .dash-grid .ring-side { font-size: 16px; gap: 0; }
+  .dash-grid .win-mini { font-size: 16px; min-height: 19px; gap: 0; }
+  .dash-grid .win-mini .wm-val { font-size: 16px; }   /* 与名称同档 */
+  .dash-grid .win-mini .wm-reset { font-size: 16px; }
+  .dash-grid .win-mini .wm-label { font-size: 16px; }
+  .dash-grid .win-footnote { font-size: 15px; }
+  /* .wm-amount 用 0.92em 继承 .win-row 字号；墨水屏 body 15px 会让它从 12.88px
+     涨到 13.8px，iPad 748 下两条带金额明细的行（zcode-start 被换入主卡时实测）
+     把 card-secondary 撑出 2px。钉死 14px 与深色档一致，两种主题零溢出。 */
+  .dash-grid .win-row { font-size: 14px; }
+  /* SCNet 行：模型名与剩余量按内容宽度渲染，不能用 4em/3.8em 定宽列
+     （否则 iPad 上「GLM-5.3-Flash」被省略、「剩 74.25M」溢出单元格）。 */
+  .dash-grid .card[data-type="scnet"] .scnet-model-name { flex: 1 1 auto; width: auto; max-width: none; }
+  .dash-grid .card[data-type="scnet"] .scnet-remain { flex: none; width: auto; margin-left: auto; }
+  .dash-grid .info-line { font-size: 15px; letter-spacing: -0.01em; line-height: 1.35; }
+  .dash-grid .activity-line { font-size: 13.5px; }
+  .dash-grid .data-table td { font-size: 12.5px; }
+  .dash-grid .oc-date { font-size: 13px; }
+  .dash-grid .oc-val, .dash-grid:not(.compact) .oc-val { display: block; font-size: 15px; }
+  .dash-grid .quality-line, .dash-grid .bill-summary { display: none; }
+  .dash-grid .bill-table tbody tr:nth-child(n+4) { display: none; }
+  .dash-grid .bill-table td { padding-top: 0; padding-bottom: 0; }
+  /* 行距与空白：副区撑满卡片高度，行与行均匀分布 */
+  .dash-grid .card { padding-bottom: 0; }
+  /* Safari 12 不支持 flex gap，但 @supports 可能误判为支持：这里显式改写为
+     gap:0 + 相邻兄弟 margin，保证机身与副区（圆环/柱图）的间距跨浏览器一致。 */
+  .dash-grid .card-body { padding-top: 4px; gap: 0; }
+  .dash-grid .card-body > * + * { margin-top: 6px; }
+  .dash-grid .card .provider-details { gap: 2px; }
+  .dash-grid .wallet { gap: 1px; }
+  /* 火山 API：quota 与现金余额并列（用户要求同等显示），也为主卡省出高度 */
+  .dash-grid .wallet-stack { display: flex; flex-direction: row; gap: 0; align-items: flex-start; }
+  .dash-grid .wallet-stack > .wallet { flex: 1 1 0; min-width: 0; }
+  .dash-grid .wallet-stack > .wallet:first-child { flex: 1.65 1 0; }
+  .dash-grid .wallet-sub { display: none !important; }   /* 现金/欠费/冻结 chips 属次要 */
+  .dash-grid .wallet-amt { font-size: 24px; line-height: 1.15; }
+  /* 圆环更大 */
+  .dash-grid:not(.compact) .gauge-zone { height: 56px; }
+  .dash-grid:not(.compact) .scnet-total-value { font-size: 22px; }
+  .dash-grid:not(.compact) .gauge-zone .ring { width: 56px; height: 56px; }
+  .dash-grid:not(.compact) .ring-side { font-size: 16px; }
+  /* NVIDIA 两行紧凑表格：组间距用确定的 padding，不依赖 Safari 12 不支持的 flex gap */
+  .dash-grid .reach-compact .rc-head { font-size: 13px; margin-bottom: 6px; }
+  .dash-grid .reach-compact .rc-name { font-size: 14px; }
+  .dash-grid .reach-compact .rc-meta { font-size: 12.5px; }
+  /* 聚合卡：头部单行后 body 加高；列表用绝对定位轨道（top/bottom 定界），
+     不依赖 flex 子项高度解析与 space-between（Safari 12 上会算错高度导致与展开按钮重叠）；
+     展开按钮钉在底部独立区域，任何浏览器都不会与列表重叠 */
+  .dash-grid .card.aggregate { padding-left: 10px; padding-right: 10px; }
+  .dash-grid .card.aggregate .card-body { position: relative; display: block; padding: 0; }
+  .dash-grid .agg-list { position: absolute; top: 8px; left: 0; right: 0; bottom: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-content: start; overflow-y: auto; }
+  .dash-grid .agg-list.has-toggle { bottom: 42px; }
+  .dash-grid .agg-main { gap: 6px; }
+  .dash-grid .agg-name { font-size: 16px; font-weight: 700; letter-spacing: -0.03em; }
+  .dash-grid .agg-val { font-size: 16px; }   /* 与名称同档 */
+  .dash-grid .agg-line2, .dash-grid .agg-last { font-size: 15px; letter-spacing: -0.01em; }
+  .dash-grid .agg-diag { font-size: 15px; padding: 1px 12px; }
+  .dash-grid .card.aggregate .agg-toggle { position: absolute; left: 0; right: 0; bottom: 6px;
+    height: 28px; margin: 0; padding: 0; font-size: 15px; line-height: 26px; }
+  .topbar { padding-top: 4px; }
+  .footer { padding: 2px 0; font-size: 15px; }
+  /* ---- 全量字号审计修正（768 档）：页面不允许出现 <15px 的文字 ---- */
+  .dash-grid .card .card-foot .foot-links button.linklike,
+  .dash-grid .card .card-foot .foot-links a { font-size: 15px; }
+  .dash-grid .card .activity-line,
+  .dash-grid .card .activity-line b { font-size: 15px; }
+  .dash-grid .card .info-line,
+  .dash-grid .card .info-line b { font-size: 15px; }
+  .dash-grid .rate-block { gap: 0; margin-top: 4px; }
+  .dash-grid .rate-block .rate-item:first-child { flex: 1.65 1 0; }
+  .dash-grid .rate-label { font-size: 15px; }
+  /* 智谱忙/闲时条：随 iPad 档整体字号放大 */
+  .dash-grid .peak-strip { font-size: 15px; padding: 3px 12px; }
+  .dash-grid .ps-badge { font-size: 15px; line-height: 1.4; }
+  .dash-grid .ps-next b { font-size: 15px; }
+  /* ---- 行高按字号档统一：15px→1.4、16px→1.35、21px→1.2、数字→1.15 ---- */
+  .dash-grid .card-title .sub,
+  .dash-grid .card-foot,
+  .dash-grid .card .activity-line,
+  .dash-grid .card .info-line,
+  .dash-grid .card .tag,
+  .dash-grid .card .wallet-label,
+  .dash-grid .rate-label,
+  .dash-grid .wallet-amt .cur,
+  .dash-grid .rate-amt .cur,
+  .dash-grid .agg-line2,
+  .dash-grid .agg-last,
+  .dash-grid .agg-diag { line-height: 1.4; }
+  .dash-grid .win-mini,
+  .dash-grid .win-mini .wm-label,
+  .dash-grid .win-mini .wm-val,
+  .dash-grid .win-mini .wm-reset,
+  .dash-grid .win-footnote,
+  .dash-grid .ring-side,
+  .dash-grid .ring-side > span,
+  .dash-grid .agg-name,
+  .dash-grid .agg-val,
+  .dash-grid .reach-compact .rc-name,
+  .dash-grid .reach-compact .rc-meta { line-height: 1.35; }
+  .dash-grid .card-title .name { line-height: 1.2; }
+  .dash-grid .rate-amt,
+  .dash-grid .wallet-amt { line-height: 1.15; }
+  .brand-icon, .brand h1 { line-height: 1.35; }
+  .chip, .chip b { line-height: 1.4; }
+  .dash-grid .card .bill-table td,
+  .dash-grid .card table.data-table .tbl-head td { line-height: 1.35; }
+  .dash-grid .card .oc-date { line-height: 1.2; }
+  .topbar .btn, .tabs a, .alert-strip, .alert-lv, .alert-msg, .alert-ts, .footer { line-height: 1.4; }
+  .dash-grid .rate-amt { font-size: 24px; }
+  .dash-grid .rate-amt .cur { font-size: 15px; }
+  .dash-grid .card .tag,
+  .dash-grid .card .wallet-sub .tag { font-size: 15px; }
+  .dash-grid .card .data-table td,
+  .dash-grid .card .bill-table td,
+  .dash-grid .card table.data-table .tbl-head td { font-size: 15px; }
+  .dash-grid .card table.data-table .tbl-head td { padding-bottom: 1px; }
+  .dash-grid .card .bill-table { table-layout: auto; }   /* 金额列随内容，避免被固定布局压缩 */
+  .dash-grid .card .bill-table td { white-space: nowrap; }
+  .dash-grid .card .ring-side,
+  .dash-grid .card .ring-side .rs-label,
+  .dash-grid .card .ring-side .rs-used-pct,
+  .dash-grid .card .ring-side .rs-main,
+  .dash-grid .card .ring-side .rs-reset,
+  .dash-grid .card .ring-side .rs-limit { font-size: 16px; }
+  .dash-grid .card .ring-side .rs-burn { font-size: 15px; }
+  .dash-grid .card .ring-side b { font-size: 16px; }
+  /* 通用 data-table 的 15px 不得覆盖 NIM 紧凑表；提高选择器档位保留原紧凑行高。 */
+  .dash-grid .card .reach-compact .rc-head { font-size: 13px; }
+  .dash-grid .card .reach-compact-table .rc-name { font-size: 14px; line-height: 1.35; }
+  .dash-grid .card .reach-compact-table .rc-meta td { font-size: 12.5px; line-height: 1.35; }
+  .dash-grid .card .oc-date { font-size: 15px; }
+  .dash-grid .card .oc-track { bottom: 20px; }
+  .dash-grid .card .oc-bar { min-height: 8px; }
+  .dash-grid .card .wm-bar { background: rgba(96, 140, 200, .32); }
+  .dash-grid .card .ring-track { stroke: rgba(96, 140, 200, .34); }
+  .dash-grid .card[data-type="opencode"] .oc-chart { height: 68px; padding: 17px 12px 0; }
+  .dash-grid .card[data-type="opencode"] .card-secondary { gap: 0; margin-top: 14px; }
+  .dash-grid .card[data-type="opencode"] .oc-slot:first-child .oc-val { left: 0; transform: none; }
+  .dash-grid .card[data-type="opencode"] .oc-slot:last-child .oc-val { left: auto; right: 0; transform: none; }
+  .alert-strip, .alert-ts, .chip { font-size: 15px; }
+  .topbar .btn, .topbar-actions .btn { font-size: 15px; }
+  .theme-switch { font-size: 15px; }
+}
+@media (min-width: 1000px) and (max-width: 1080px) and (orientation: landscape) and (min-height: 560px) and (max-height: 729px) {
+  /* Safari 带工具栏（约 660–679）：整体降一档，仍远大于桌面 */
+  /* 704 档（非 compact）GLM 两条额度行各带 16px 明细会越过卡底 5px；
+     按 1080p 短屏同一口径收起「已用/共积分」明细（title 与诊断页仍可查），
+     保留进度条、百分比与重置时间。679 compact 不受影响。 */
+  .dash-grid:not(.compact) .card[data-type="bigmodel_plan"] .wm-amount { display: none; }
+  .dash-grid .card-title .name { font-size: 19.5px; }
+  .dash-grid .card-title .sub, .dash-grid .card-foot { font-size: 15px; }
+  .alert-strip { font-size: 15px; }
+  .chip { font-size: 15px; }
+  .dash-grid .ring-side { font-size: 15px; gap: 0; }
+  .dash-grid .win-mini { font-size: 12.5px; min-height: 19px; }
+  .dash-grid .win-mini .wm-val { font-size: 15px; }
+  .dash-grid .info-line, .dash-grid .activity-line { font-size: 15px; }
+  .dash-grid .data-table td { font-size: 11.5px; }
+  .dash-grid .oc-chart { height: 46px; }
+  .dash-grid .oc-date { font-size: 12px; }
+  .dash-grid .wallet-amt { font-size: 22px; line-height: 1.15; }
+  .dash-grid .reach-compact .rc-name { font-size: 12.5px; }
+  .dash-grid .reach-compact .rc-meta { font-size: 11.5px; }
+  .dash-grid .agg-name { font-size: 15px; }
+  .dash-grid .agg-val { font-size: 15px; }
+  .dash-grid .agg-line2, .dash-grid .agg-last, .dash-grid .agg-diag { font-size: 15px; }
+  .dash-grid .agg-diag { padding: 1px 10px; }
+  .dash-grid .agg-line2, .dash-grid .agg-last { line-height: 1.2; }
+  .compact .gauge-zone { max-height: 48px; }
+  .compact .gauge-zone .ring { width: 48px; height: 48px; }
+  .tabs a { min-height: 36px; font-size: 15px; padding: 6px 13px; }
+  .dash-grid .win-mini .wm-reset, .dash-grid .win-mini .wm-label { font-size: 15px; }
+  /* 679 档全量修正（最小 14px） */
+  .dash-grid .card .card-foot .foot-links button.linklike,
+  .dash-grid .card .card-foot .foot-links a { font-size: 15px; }
+  .dash-grid .card .activity-line,
+  .dash-grid .card .activity-line b { font-size: 15px; }
+  .dash-grid .card .info-line,
+  .dash-grid .card .info-line b { font-size: 15px; }
+  .dash-grid .rate-block { gap: 0; margin-top: 4px; }
+  .dash-grid .rate-block .rate-item:first-child { flex: 1.65 1 0; }
+  .dash-grid .rate-label { font-size: 15px; }
+  .dash-grid .peak-strip { font-size: 15px; padding: 2px 12px; }
+  .dash-grid .ps-badge { font-size: 15px; line-height: 1.4; }
+  .dash-grid .ps-next b { font-size: 15px; }
+  .dash-grid .rate-amt { font-size: 22px; }
+  .dash-grid .rate-amt .cur { font-size: 15px; }
+  .dash-grid .card .tag,
+  .dash-grid .card .wallet-sub .tag { font-size: 15px; }
+  .dash-grid .card .data-table td, .dash-grid .card .bill-table td,
+  .dash-grid .card table.data-table .tbl-head td { font-size: 15px; }
+  .dash-grid .card .ring-side,
+  .dash-grid .card .ring-side .rs-label,
+  .dash-grid .card .ring-side .rs-used-pct,
+  .dash-grid .card .ring-side .rs-main,
+  .dash-grid .card .ring-side .rs-reset,
+  .dash-grid .card .ring-side .rs-limit { font-size: 15px; }
+  .dash-grid .card .ring-side .rs-burn { font-size: 15px; }
+  .dash-grid .card .ring-side b { font-size: 15px; }
+  .dash-grid .card-secondary { justify-content: space-between; }
+  .dash-grid .card-secondary > * { flex: none; }
+  .dash-grid .card-secondary > * + * { margin-top: 4px; }
+  .dash-grid .card .info-line, .dash-grid .card .provider-details > * { flex: none; }
+  .dash-grid .card .web-monthly { line-height: 1.25; }
+  .dash-grid .card .bill-table td { padding-top: 0; padding-bottom: 0; line-height: 1.45; }
+  .dash-grid .agg-list { gap: 4px 18px; }
+  .dash-grid .card .reach-compact .rc-head { font-size: 13px; margin-bottom: 3px; }
+  .dash-grid .card .reach-compact-table .rc-name { font-size: 12.5px; line-height: 1.35; }
+  .dash-grid .card .reach-compact-table .rc-meta td { font-size: 11.5px; line-height: 1.35; }
+  .dash-grid .card .reach-compact-table .rc-name-row td { padding-top: 1px; }
+  .dash-grid .card .reach-compact-table .rc-name-row:first-child td { padding-top: 0; }
+  .dash-grid .card .oc-date { font-size: 15px; }
+  .dash-grid .card .oc-track { bottom: 20px; }
+  .dash-grid .card .oc-bar { min-height: 8px; }
+  .dash-grid .card .wm-bar { background: rgba(96, 140, 200, .32); }
+  .dash-grid .card .ring-track { stroke: rgba(96, 140, 200, .34); }
+  .dash-grid .card[data-type="opencode"] .oc-chart { height: 40px; padding: 14px 10px 0; }
+  .dash-grid .card[data-type="opencode"] .card-secondary { gap: 0; margin-top: 12px; }
+  .dash-grid .card[data-type="opencode"] .oc-slot:first-child .oc-val { left: 0; transform: none; }
+  .dash-grid .card[data-type="opencode"] .oc-slot:last-child .oc-val { left: auto; right: 0; transform: none; }
+  .alert-strip, .alert-ts, .chip { font-size: 15px; }
+  .topbar .btn, .topbar-actions .btn, .footer { font-size: 15px; }
+  .theme-switch { font-size: 15px; }
+  /* 带工具栏的矮档统一收回 4px 顶部留白，避免环式卡的说明行被下缘裁切。 */
+  html.kiosk .dash-grid .card .card-body { padding-top: 7px; }
+}
+
+/* iPad 的深色轨道增强不得把墨水屏重新染成蓝灰色；提高特异性并放在两档媒体规则之后。 */
+:root[data-theme="eink"] .dash-grid .card .wm-bar { background: #f1f1f1; }
+:root[data-theme="eink"] .dash-grid .card .ring-track { stroke: #c7c7c7; }
+
+/* ============================================================
+   旧版 Safari（iOS 12 / iPad mini 2）兼容回退
+   - 不支持 flex gap（Safari 14.1 才有）：用相邻兄弟 margin 近似
+   - 其它新特性在原规则处用"前置声明"回退：color-mix（描边色）、inset（遮罩铺满视口）、clamp（.ring 宽度）
+   ============================================================ */
+@supports not (gap: 1px) {
+  .card-head > * + * { margin-left: 16px; }
+  .card-title .sub > * + * { margin-left: 6px; }
+  .summary-chips > * + * { margin-left: 6px; }
+  .topbar-actions > * + * { margin-left: 8px; }
+  .theme-switch > * + * { margin-left: 8px; }
+  .tabs > * + * { margin-left: 4px; }
+  .foot-links > * + * { margin-left: 14px; }
+  .card-foot > * + * { margin-left: 8px; }
+  .ring-side > * + * { margin-top: 5px; }
+  .card-secondary > * + * { margin-top: 6px; }
+  .card-body > * + * { margin-top: 6px; }
+  .gauge-zone > * + * { margin-left: 12px; }
+  .win-mini > * + * { margin-left: 8px; }
+  .win-row .win-mini > * + * { margin-left: 6px; }
+  .peak-strip > * + * { margin-left: 8px; }
+  .agg-line2 > * + * { margin-left: 8px; }
+  .agg-line3 > * + * { margin-left: 10px; }
+  .page-head-actions > * + * { margin-left: 8px; }
+  /* iPad 档同理：与媒体查询里的 gap 等值，否则行距比桌面窄 */
+  @media (min-width: 1000px) and (max-width: 1080px) and (orientation: landscape) and (min-height: 560px) {
+    .card-title .sub > * + * { margin-left: 8px; }
+    .ring-side > * + * { margin-top: 4px; }
+    .card-secondary > * + * { margin-top: 8px; }
+    .win-mini > * + * { margin-left: 8px; }
+    .win-row .win-mini > * + * { margin-left: 8px; }
+    .agg-line3 > * + * { margin-left: 10px; }
+  }
+}
+
+/* kiosk（iPad 无导航版式）：所有卡片共用 card-body 的 6px 间距链，
+   不再给单张卡（Kimi/火山等）单独加 margin，避免同一模板的条形区上下错位。 */
+
+/* iPad（kiosk，无导航）账单行距 +30%：1.35 → 1.75 */
+html.kiosk .dash-grid .card .bill-table td { line-height: 1.75; }
+
+/* 24h 成功率行：移到卡片底栏上方，作为独立行。
+   该行左侧是 24h 统计，右侧放套餐到期日（"至 2026-12-31"），有日期时才撑开两端对齐。
+   布局用 flex（Safari 12 支持），不依赖 gap：两端靠 space-between。 */
+.dash-grid .card .info-line.hb-line { margin: 1px 0 1px; line-height: 1.25; display: flex; align-items: baseline; justify-content: space-between; }
+.dash-grid .card .info-line.hb-line .hb-stats { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 到期日与 24h 统计同字号同色（不用胶囊标签）：只做靠右、不换行 */
+.dash-grid .card .info-line.hb-line .hb-period { flex: none; margin-left: 8px; white-space: nowrap; color: var(--muted); }
+
+/* iPad(kiosk)：主卡内容统一从同一顶边开始，圆环与下方条形区共用固定间距 */
+html.kiosk .dash-grid .card-body { padding-top: 14px; }
+
+/* OpenCode：柱状图及以下保留下移量，并从图表高度让出空间 */
+html.kiosk .dash-grid .card[data-type="opencode"] .card-secondary { margin-top: 24px; }
+html.kiosk .dash-grid .card[data-type="opencode"] .oc-chart { height: 62px; padding: 18px 12px 0; }
+
+html.kiosk .card[data-type="volc_api"] .wallet { gap: 0; }
+/* 火山 API：quota/现金余额行整体上移 5px，账单表位置不变（+5 补回卡内间距链的 3px） */
+html.kiosk .card[data-type="volc_api"] .wallet-stack { margin-top: -5px; }
+html.kiosk .card[data-type="volc_api"] .provider-details { margin-top: 8px; }
+html.kiosk .card .info-line.hb-line { margin: 1px 0 1px; }
+
+/* iPad(kiosk)：三行环侧文字等高，所有环式卡片共用同一尺寸，不按 provider 特调 */
+html.kiosk .dash-grid:not(.compact) .gauge-zone { height: 74px; }
+html.kiosk .dash-grid:not(.compact) .gauge-zone .ring { width: 74px; height: 74px; }
+/* 679 compact：15px×1.35 三行 + 两个 4px 间距 = 68.75px，向上取整；
+   两行侧栏也在同一高度内居中，避免按行数或 provider 出现不同圆环尺寸。 */
+html.kiosk .dash-grid.compact .gauge-zone { flex: none; height: 69px; min-height: 69px; max-height: 69px; }
+html.kiosk .dash-grid.compact .gauge-zone .ring { width: 69px; height: 69px; }
+html.kiosk .dash-grid.compact .ring-side { align-self: stretch; justify-content: center; }
+
+/* ============================================================
+   2026-12-22 桌面宽屏版式
+   150% 缩放下实测的 1669×873 内部版式作为基准；在 100% 缩放的
+   2560 级屏幕上用 transform 1.5 映射，使卡片/字号/圆环的物理尺寸
+   与 150% 缩放一致。iPad mini 2（1000–1080 宽 + 横屏）不匹配这些
+   媒体查询，保持原版式不动。
+   ============================================================ */
+@media (min-width: 1081px) {
+  /* SCNet：模型名完整显示，并补足用量/到期明细，填掉卡片中部的大片空白 */
+  .dash-grid:not(.compact) .card[data-type="scnet"] .card-secondary { justify-content: flex-start; gap: 2px; }
+  .card[data-type="scnet"] .scnet-mini {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name remain" "detail detail";
+    column-gap: 10px;
+    row-gap: 1px;
+    align-items: baseline;
+    padding: 1px 0 3px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card[data-type="scnet"] .provider-details { gap: 2px; }
+  .card[data-type="scnet"] .scnet-mini:last-child { border-bottom: none; }
+  .card[data-type="scnet"] .scnet-total-value { line-height: 1.2; }
+  .card[data-type="scnet"] .scnet-mini.exhausted .wm-val { color: var(--crit); }
+  .card[data-type="scnet"] .scnet-model-name {
+    width: auto; max-width: none; flex: none;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .card[data-type="scnet"] .scnet-remain { width: auto; margin-left: 0; flex: none; }
+  .card[data-type="scnet"] .scnet-detail { display: block; grid-area: detail; min-width: 0; }
+  .card[data-type="scnet"] .scnet-bar { height: 6px; margin: 0 0 1px; }
+  .card[data-type="scnet"] .scnet-sub {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    font-size: 9.5px; line-height: 1.35; color: var(--muted);
+  }
+  .card[data-type="scnet"] .scnet-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card[data-type="scnet"] .scnet-sub span + span { flex: none; text-align: right; }
+  .card[data-type="scnet"] .scnet-footnote { display: block; font-size: 9.5px; line-height: 1.35; color: var(--muted); padding-top: 2px; }
+
+  /* GLM：周期名（5小时/7天）沿用与其他卡相同的 4em 标签列，条形图起点/宽度自然统一 */
+
+  /* OpenCode：柱状图在圆环与底部统计之间垂直居中，不再贴着圆环 */
+  .dash-grid:not(.compact) .card[data-type="opencode"] .oc-chart { margin-top: auto; margin-bottom: auto; }
+}
+
+@media (min-width: 2100px) and (min-height: 1100px) {
+  /* 100% 缩放映射：内部按 1669×873 排版，再整体放大 1.5，得到与 150% 相同的观感 */
+  #app {
+    max-width: none;
+    width: calc(100% / 1.5);
+    height: calc(100% / 1.5);
+    margin: 0;
+    transform: scale(1.5);
+    transform-origin: top left;
+  }
+  body::before { background-size: 51px 51px; }
+}
+
+/* 1080p 屏幕在 Edge 150% 缩放下是 1280×720 的 CSS 视口，比 2560 桌面的
+   870 高矮一档：保留两行模型，但收起 SCNet 的扩展明细、聚合卡的中间指标行，
+   并把 GLM 的积分金额行收进悬浮信息，避免卡片底部被裁。 */
+@media (min-width: 1081px) and (max-height: 780px) {
+  .card[data-type="scnet"] .scnet-detail { display: none; }
+  .dash-grid:not(.compact) .card[data-type="scnet"] .card-secondary { gap: 2px; }
+  .card[data-type="scnet"] .scnet-mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .card[data-type="scnet"] .scnet-mini:last-child { border-bottom: none; }
+  .card[data-type="scnet"] .scnet-model-name { flex: 1 1 auto; width: auto; max-width: none; }
+  .card[data-type="scnet"] .scnet-remain { flex: none; margin-left: auto; }
+
+  .card.aggregate .agg-line2 { display: none; }
+  .dash-grid:not(.compact) .card.aggregate .agg-list { gap: 2px; }
+
+  /* 短屏不再强塞燃速尾句和忙时说明：它们会被省略号截断，价值低于重置时间 */
+  .dash-grid .card .rs-burn { display: none; }
+  .card[data-type="bigmodel_plan"] .peak-strip .ps-text { display: none; }
+  .card[data-type="bigmodel_plan"] .win-mini { line-height: 1.2; }
+  .card[data-type="bigmodel_plan"] .wm-amount { display: none; }
+  /* 短屏（1280×720）次要区预算 66.1px：只够 3 行额度窗口，到期续费日脚注在短屏收起
+     （悬浮提示与诊断页仍可查），避免把卡片底部撑出重叠。 */
+  .dash-grid .card .win-footnote { display: none; }
+
+  /* MiniMax Code：1080p（Edge 150% = 1280×720）比 2560 桌面矮一档，
+     保留 5 小时额度条（与 Kimi 卡同款的 .win-row，行高/字体不另改），
+     钱包块只保留标签与可用积分；已购/免费明细与「不限量/档位」说明
+     （已移到钱包悬浮提示）继续收起。720 高档次要区 66.1px：
+     条行 17.4 + 钱包 48.6（label 21 + 金额 27.6，gap 0）= 66.0，零溢出。 */
+  .dash-grid:not(.compact) .card[data-type="minimax_code"] .wallet-sub,
+  .dash-grid:not(.compact) .card[data-type="minimax_code"] .provider-details { display: none; }
+  .dash-grid:not(.compact) .card[data-type="minimax_code"] .card-secondary { justify-content: flex-start; gap: 0; }
+  .dash-grid:not(.compact) .card[data-type="minimax_code"] .wallet { gap: 0; }
+
+  /* 火山 API / DeepSeek：钱包明细 chips（现金/欠费/冻结、赠送/充值）在桌面
+     非 compact 下显示，1080p 里把钱包块撑高约 18–29px——火山 API 的
+     card-secondary 溢出 27px，DeepSeek 的 wallet-stack 自身溢出 2px。
+     短屏收起 chips，钱包只保留标签与金额（原始数值仍可在诊断页查看）。 */
+  .dash-grid:not(.compact) .card[data-type="volc_api"] .wallet-sub,
+  .dash-grid:not(.compact) .card[data-type="deepseek"] .wallet-sub { display: none; }
+  /* 火山 API 两个钱包等分时各 131px，而 quota 金额「¥17,892.33」需 132px，
+     1px 溢出就会触发 ellipsis 把小数吞成「¥17,892....」；给 quota 钱包
+     1.65 倍宽度（与 iPad 同比例），右侧「API 可用余额」标签 90px 仍放得下。 */
+  .dash-grid:not(.compact) .card[data-type="volc_api"] .wallet-stack > .wallet:first-child { flex: 1.65 1 0; }
+
+  /* NVIDIA：1080p 4 列窄卡（内宽约 278px）放不下"每模型两行"的桌面探测表
+     （实测 184px > 172px 次要区预算），三列表头的中列 44px 也放不下
+     「可达性 4/4」。短屏与 iPad 共用 reach-compact-table（模型名一行 +
+     四项指标一行），字号/行距按桌面 10px 表格口径收敛，整表约 142px。 */
+  .card[data-type="nvidia"] .reach-compact .rc-head { font-size: 11.5px; line-height: 1.35; margin-bottom: 2px; }
+  .card[data-type="nvidia"] .reach-compact-table .rc-name { font-size: 12px; line-height: 1.35; }
+  .card[data-type="nvidia"] .reach-compact-table .rc-meta td { font-size: 10px; line-height: 1.35; }
+  .card[data-type="nvidia"] .reach-compact-table .rc-name-row td { padding-top: 2px; }
+  .card[data-type="nvidia"] .reach-compact-table .rc-name-row:first-child td { padding-top: 0; }
+}

@@ -1,0 +1,25 @@
+# 零依赖项目：这里只放工具链配置，不声明任何运行时依赖。
+[tool.ruff]
+target-version = "py310"
+line-length = 110
+exclude = ["data", "screenshots", "audit-evidence", ".zcode"]
+
+[tool.ruff.lint]
+# E/F 是"真错误"（未使用、未定义、f-string 问题）；B 抓常见逻辑坑
+# BLE 抓"吞异常"的裸 except：代码里大量有意为之的宽 except 都已写明
+# "# noqa: BLE001" 并附原因，启用后这些注释才是有意义的显式豁免，而不是死注释。
+# N 收命名规范（do_GET/do_POST 这类框架要求的写法用 noqa 标注）。
+# RUF100 检查"用不到的 noqa"，防止豁免注释与规则脱节。
+select = ["E", "F", "B", "BLE", "N", "RUF100"]
+ignore = ["E501"]        # 长中文注释/字符串不强制折行
+
+[tool.ruff.lint.pep8-naming]
+# Windows API 的结构体/字段名按官方文档原样保留（ctypes 里逐字段对照更方便）；
+# unittest 的 setUp/setUpClass/tearDownClass 是框架约定的固定名，不能改名。
+ignore-names = ["VS_FIXEDFILEINFO", "setUp", "setUpClass", "tearDown", "tearDownClass"]
+
+[tool.ruff.lint.per-file-ignores]
+"sources/*.py" = ["B904"]   # 适配器会把底层异常转成中文错误信息，不需要链式 raise
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

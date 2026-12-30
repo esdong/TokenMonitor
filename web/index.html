@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Token Monitor</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=0eeaa0f94b6e">
+</head>
+<body>
+<div id="app">
+  <!-- 断连横幅 -->
+  <div id="conn-banner" class="conn-banner hidden">⚠ 服务未连接，自动重试中…</div>
+
+  <!-- 顶栏 -->
+  <header id="topbar" class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-icon">◈</span>
+        <h1>Token Monitor</h1>
+      </div>
+      <div class="topbar-actions">
+        <div id="summary-chips" class="summary-chips"></div>
+        <button id="btn-refresh" class="btn" title="立即刷新全部来源">⟳ 刷新</button>
+        <button id="btn-alert-test" class="btn hidden" title="启用桌面通知">🔔</button>
+        <button id="btn-settings" class="btn" title="设置">⚙ 设置</button>
+        <button id="theme-switch" class="theme-switch" type="button" role="switch"
+                aria-checked="false" aria-label="切换墨水屏风格" title="切换 标准 / 墨水屏">
+          <span id="theme-switch-text" class="ts-text">标准</span>
+          <span class="ts-track"><i class="ts-knob"></i></span>
+        </button>
+      </div>
+    </div>
+    <nav id="tabs" class="tabs">
+      <a href="#dashboard" data-tab="dashboard" class="tab active">仪表盘</a>
+      <a href="#report" data-tab="report" class="tab">报表</a>
+      <a href="#activity" data-tab="activity" class="tab">活动流</a>
+      <a href="#diag" data-tab="diag" class="tab">诊断</a>
+      <a href="#settings" data-tab="settings" class="tab">设置</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 仪表盘 -->
+    <section id="tab-dashboard" class="tab-page">
+      <div id="dash-alerts" class="dash-alerts"></div>
+      <div id="dash-groups" class="dash-groups"></div>
+    </section>
+
+    <!-- 报表 -->
+    <section id="tab-report" class="tab-page hidden">
+      <div class="page-head">
+        <h2>Provider 用量与账单</h2>
+        <div class="page-head-actions">
+          <select id="report-days">
+            <option value="7">最近 7 天</option>
+            <option value="14" selected>最近 14 天</option>
+            <option value="30">最近 30 天</option>
+            <option value="90">最近 90 天</option>
+          </select>
+          <a id="btn-csv" class="btn" href="/api/export/csv" download="tokenmonitor-report.csv">导出 CSV</a>
+        </div>
+      </div>
+      <div id="report-body" class="muted">加载中…</div>
+    </section>
+
+    <!-- 活动流 -->
+    <section id="tab-activity" class="tab-page hidden">
+      <div class="page-head"><h2>消耗活动流</h2><span class="muted">官方窗口、余额与本地观察用量变化由轮询差值检测</span></div>
+      <div id="activity-body" class="activity-list muted">加载中…</div>
+    </section>
+
+    <!-- 诊断 -->
+    <section id="tab-diag" class="tab-page hidden">
+      <div class="page-head">
+        <h2>诊断</h2>
+        <select id="diag-instance"></select>
+      </div>
+      <div id="diag-body" class="diag-body muted">加载中…</div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="tab-settings" class="tab-page hidden">
+      <div id="settings-body" class="settings-body">加载中…</div>
+    </section>
+  </main>
+
+  <footer id="footer" class="footer muted">
+    TokenMonitor · 本地服务 · 数据保存在 data/monitor.db
+  </footer>
+</div>
+
+<!-- 首次配置向导 -->
+<div id="wizard" class="wizard hidden">
+  <div class="wizard-card">
+    <h2>👋 欢迎使用 Token Monitor</h2>
+    <p class="muted">还没有配置任何密钥。按引导逐个添加来源（也可以跳过，稍后在「设置」页完成）。</p>
+    <div id="wizard-body"></div>
+    <div class="wizard-actions">
+      <button id="wizard-skip" class="btn ghost">跳过</button>
+    </div>
+  </div>
+</div>
+
+<script src="/boot.js?v=0eeaa0f94b6e"></script>
+</body>
+</html>
